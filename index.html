@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVIE REPLICA — Movies &amp; TV</title>
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo" id="homeBtn">MOVIE <span>REPLICA</span></div>
+    <div class="header-actions">
+      <button class="nav-btn" id="randomBtn" title="Surprise me">🎲</button>
+      <button class="nav-btn" id="themeBtn" title="Toggle theme">☀</button>
+      <button class="nav-btn font-btn" id="fontBtn" title="Font size">A</button>
+      <button class="nav-btn" id="myListBtn">My List</button>
+    </div>
+    <form class="search" id="searchForm">
+      <input id="q" placeholder="Search movies…" autocomplete="off">
+      <div class="autocomplete" id="autocomplete"></div>
+      <button type="submit">Search</button>
+    </form>
+  </div>
+</header>
+
+<main>
+  <!-- BROWSE VIEW -->
+  <section id="viewBrowse">
+    <div class="filters">
+      <div class="chips" id="genreChips"></div>
+      <select id="yearFilter"><option value="">All Years</option></select>
+    </div>
+
+    <div class="row-section" id="continueSection" hidden>
+      <h2>Continue Watching</h2>
+      <div class="strip-row" id="continueRail"></div>
+    </div>
+
+    <div class="row-section" id="filterSection" hidden>
+      <h2 id="filterTitle">Results</h2>
+      <div class="grid" id="filterGrid"></div>
+      <div class="pager">
+        <button id="filterPrev">‹ Prev</button>
+        <button id="filterNext">Next ›</button>
+      </div>
+    </div>
+
+    <div class="row-section">
+      <div class="row-head">
+        <h2>Trending</h2>
+        <div class="toggle" id="trendToggle">
+          <button data-trend="day" class="active">Today</button>
+          <button data-trend="week">This Week</button>
+        </div>
+      </div>
+      <div class="strip-row skeleton-row" id="trendingMovies"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Trending TV</h2>
+      <div class="strip-row skeleton-row" id="trendingTV"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>New Releases</h2>
+      <div class="strip-row skeleton-row" id="upcoming"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Top Rated</h2>
+      <div class="strip-row skeleton-row" id="topRated"></div>
+    </div>
+  </section>
+
+  <!-- SEARCH VIEW -->
+  <section id="viewSearch" hidden>
+    <div class="status" id="status"></div>
+    <div class="grid skeleton-grid" id="grid"></div>
+    <div class="pager">
+      <button id="prev">‹ Prev</button>
+      <button id="next">Next ›</button>
+    </div>
+  </section>
+
+  <!-- MY LIST VIEW -->
+  <section id="viewMyList" hidden>
+    <h2 style="margin-bottom:20px">My Watchlist</h2>
+    <div class="grid" id="myListGrid"></div>
+    <div id="myListEmpty" class="empty-state" hidden>
+      <div class="empty-icon">🎬</div>
+      <p>Your watchlist is empty.</p>
+      <p class="empty-hint">Browse movies to add something.</p>
+    </div>
+  </section>
+
+  <!-- WATCH VIEW (inline player, no separate page) -->
+  <section id="viewWatch" hidden>
+    <button class="back" id="watchBack">‹ Back to Browse</button>
+    <div class="watch-grid">
+      <div class="player-panel">
+        <div class="player-frame" id="playerFrame">
+          <div class="player-placeholder">Loading player…</div>
+        </div>
+        <div class="tv-bar" id="tvBar" hidden>
+          <label>Season <select id="seasonSel"></select></label>
+          <label>Episode <input type="number" id="episodeInput" min="1" value="1" style="width:60px"></label>
+          <button id="episodeGo">Go</button>
+        </div>
+        <div class="player-meta">
+          <h1 id="wTitle">—</h1>
+          <div class="sub" id="wSub"></div>
+          <div id="wTagline" class="tagline"></div>
+          <div class="actions" id="actions"></div>
+          <div class="overview" id="wOverview" style="margin-top:16px;padding-bottom:16px;border-bottom:1px solid var(--line);"></div>
+          <div class="info-table">
+            <div class="info-row"><span class="info-label">Genre:</span><span class="info-value" id="iGenre">—</span></div>
+            <div class="info-row"><span class="info-label">Release:</span><span class="info-value" id="iRelease">—</span></div>
+            <div class="info-row"><span class="info-label">Stars:</span><span class="info-value" id="iStars">—</span></div>
+            <div class="info-row"><span class="info-label">Duration:</span><span class="info-value" id="iDuration">—</span></div>
+            <div class="info-row"><span class="info-label">Director:</span><span class="info-value" id="iDirector">—</span></div>
+            <div class="info-row"><span class="info-label">Country:</span><span class="info-value" id="iCountry">—</span></div>
+          </div>
+        </div>
+      </div>
+      <aside class="rail skeleton-rail" id="recRailWrap">
+        <h3>Recommended</h3>
+        <div class="rail-list" id="recRail"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand-block">
+    <div class="footer-logo">MOVIE <span>REPLICA</span></div>
+    <p class="footer-tagline">Watch movies and TV series online in high quality, free.</p>
+    <p class="footer-disclaimer">
+      <strong>Disclaimer:</strong> Copyrights and trademarks are held by their respective owners. All videos are hosted by third parties not affiliated with this site.
+    </p>
+  </div>
+  <div class="footer-bottom">Copyright © MOVIE REPLICA. All Rights Reserved.</div>
+</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+<div class="dl-modal" id="trailerModal" hidden>
+  <div class="dl-sheet trailer-sheet">
+    <button class="dl-close" id="trailerClose">×</button>
+    <div id="trailerFrameWrap"></div>
+  </div>
+</div>
+
+<script src="index.js"></script>
+</body>
+  </html>
