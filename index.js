@@ -21,7 +21,8 @@ async function api(path, params={}){
   const url = new URL(API_BASE + path);
   url.searchParams.set("api_key", API_KEY);
   for (const k in params) url.searchParams.set(k, params[k]);
-  const r = await fetch(url); if(!r.ok) throw new Error("API "+r.status);
+  const r = await fetch(url); 
+  if(!r.ok) throw new Error("API "+r.status);
   return r.json();
 }
 
@@ -159,6 +160,7 @@ $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; lo
 $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
 
 function showSkeletons(el, n=8){
+  if(!el) return;
   el.innerHTML = "";
   el.classList.add("skeleton-row");
   for(let i=0;i<n;i++){
@@ -197,8 +199,10 @@ function renderContinueRail(){
 }
 
 async function loadRails(){
-  ["trendingMovies","trendingTV","upcoming","topRated"]
-    .forEach(id => showSkeletons(document.getElementById(id)));
+  showSkeletons(document.getElementById("trendingMovies"));
+  showSkeletons(document.getElementById("trendingTV"));
+  showSkeletons(document.getElementById("upcoming"));
+  showSkeletons(document.getElementById("topRated"));
 
   try {
     const [tM, tT, upcoming, tr] = await Promise.all([
@@ -211,7 +215,14 @@ async function loadRails(){
     renderRail("trendingTV",     (tT.results||[]).slice(0,20).map(normalize));
     renderRail("upcoming",       (upcoming.results||[]).slice(0,20).map(normalize));
     renderRail("topRated",       (tr.results||[]).slice(0,20).map(normalize));
-  } catch(e){ console.error("loadRails error:", e); }
+  } catch(e){ 
+    console.error("loadRails error:", e); 
+    // Fallback: clear skeletons so it doesn't hang forever
+    ["trendingMovies","trendingTV","upcoming","topRated"].forEach(id => {
+        const el = document.getElementById(id);
+        if(el) { el.classList.remove("skeleton-row"); el.innerHTML = `<div style="color:var(--dim);padding:10px;font-size:13px">Failed to load. Check connection.</div>`; }
+    });
+  }
 }
 
 if($trendToggle){
@@ -495,24 +506,4 @@ async function openWatch(id, type){
   await loadWatchDetails();
   await loadRecommendations();
 
-  const newUrl = `${location.pathname}?id=${currentMedia.id}&type=${currentMedia.type}`;
-  history.replaceState({}, "", newUrl);
-}
-
-$watchBack.addEventListener("click", () => {
-  history.replaceState({}, "", location.pathname);
-  currentMedia = null;
-  showBrowseView();
-});
-
-$trailerClose.addEventListener("click", () => {
-  $trailerModal.hidden = true;
-  $trailerWrap.innerHTML = "";
-});
-$trailerModal.addEventListener("click", e => {
-  if(e.target === $trailerModal){
-    $trailerModal.hidden = true;
-    $trailerWrap.innerHTML = "";
-  }
-});
-d
+  const newUrl = `${location.pathname}?id=${current
