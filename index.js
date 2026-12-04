@@ -21,7 +21,7 @@ async function api(path, params={}){
   const url = new URL(API_BASE + path);
   url.searchParams.set("api_key", API_KEY);
   for (const k in params) url.searchParams.set(k, params[k]);
-  const r = await fetch(url); 
+  const r = await fetch(url);
   if(!r.ok) throw new Error("API "+r.status);
   return r.json();
 }
@@ -215,9 +215,8 @@ async function loadRails(){
     renderRail("trendingTV",     (tT.results||[]).slice(0,20).map(normalize));
     renderRail("upcoming",       (upcoming.results||[]).slice(0,20).map(normalize));
     renderRail("topRated",       (tr.results||[]).slice(0,20).map(normalize));
-  } catch(e){ 
-    console.error("loadRails error:", e); 
-    // Fallback: clear skeletons so it doesn't hang forever
+  } catch(e){
+    console.error("loadRails error:", e);
     ["trendingMovies","trendingTV","upcoming","topRated"].forEach(id => {
         const el = document.getElementById(id);
         if(el) { el.classList.remove("skeleton-row"); el.innerHTML = `<div style="color:var(--dim);padding:10px;font-size:13px">Failed to load. Check connection.</div>`; }
@@ -404,7 +403,13 @@ async function loadWatchDetails(){
           director = credits.crew.find(c => c.job === "Creator" || c.job === "Executive Producer");
         }
         if(director) document.getElementById("iDirector").textContent = director.name;
+        else document.getElementById("iDirector").textContent = "—";
+      } else {
+        document.getElementById("iDirector").textContent = "—";
       }
+    } else {
+      document.getElementById("iStars").textContent = "—";
+      document.getElementById("iDirector").textContent = "—";
     }
 
     /* trailer */
@@ -499,11 +504,4 @@ function renderRecRail(items){
 async function openWatch(id, type){
   currentMedia = { id: String(id), type: type || "movie" };
   currentSeason = 1; currentEpisode = 1;
-  switchView("watch");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  renderPlayer();
-  await buildTVBar();
-  await loadWatchDetails();
-  await loadRecommendations();
-
-  const newUrl = `${location.pathname}?id=${current
+  swit
