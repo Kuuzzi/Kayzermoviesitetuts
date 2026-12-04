@@ -507,4 +507,238 @@ async function loadWatchDetails(){
 
     document.getElementById("trailerBtn").addEventListener("click", () => {
       if(!window._trailerKey) return;
-      $trailerWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${window._trailerKey}?autoplay=1" allow="autoplay; encrypted-media"
+      $trailerWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${window._trailerKey}?autoplay=1" allow="autoplay; encrypted-media"allowfullscreen></iframe>`;
+      $trailerModal.hidden = false;
+    });
+
+    addCW(m);
+  }catch(e){
+    console.error("loadWatchDetails error:", e);
+    document.getElementById("wTitle").textContent = "Error loading details";
+    document.getElementById("wOverview").textContent = e.message;
+  }
+}
+
+function skeletonRec(n = 6){
+  $recRail.innerHTML = "";
+  $recWrap.classList.add("skeleton-rail");
+  for(let i = 0; i < n; i++){
+    const s = document.createElement("div");
+    s.className = "rec-skel";
+    s.innerHTML = `<div class="thumb"></div><div class="lines"><div></div><div></div></div>`;
+    $recRail.appendChild(s);
+  }
+}
+
+async function loadRecommendations(){
+  skeletonRec(6);
+  try{
+    const recs = await api(`/${currentMedia.type}/${currentMedia.id}/recommendations`).catch(() => ({ results: [] }));
+    renderRecRail((recs.results || []).slice(0, 12).map(normalize));
+  }catch(e){ console.error("loadRecommendations error:", e); }
+}
+
+function renderRecRail(items){
+  $recWrap.classList.remove("skeleton-rail");
+  if(!items.length){
+    $recRail.innerHTML = `<div style="color:var(--dim);font-size:13px;padding:8px">No recommendations.</div>`;
+    return;
+  }
+  $recRail.innerHTML = "";
+  items.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "rec-item";
+    el.innerHTML = `
+      ${m.poster
+        ? `<img loading="lazy" src="${m.poster}" alt="">`
+        : `<div style="width:44px;height:66px;background:var(--skeleton);border-radius:6px"></div>`}
+      <div class="meta">
+        <div class="t">${esc(m.title)}</div>
+        <div class="y">${m.year || "—"}</div>
+      </div>`;
+    el.addEventListener("click", () => openWatch(m.id, m.type));
+    $recRail.appendChild(el);
+  });
+}
+
+async function openWatch(id, type){
+  currentMedia = { id: String(id), type: type || "movie" };
+  currentSeason = 1; currentEpisode = 1;
+  switchView("watch");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderPlayer();
+  await buildTVBar();
+  await loadWatchDetails();
+  await loadRecommendations();
+
+  const newUrl = `${location.pathname}?id=${currentMedia.id}&type=${currentMedia.type}`;
+  history.pushState({ view: "watch", id: currentMedia.id, type: currentMedia.type }, "", newUrl);
+}
+
+/* ---------- event wiring ---------- */
+
+$home.addEventListener("click", () => {
+  history.pushState({ view: "browse" }, "", location.pathname);
+  showBrowseView();
+  $q.value = "";
+  $ac.classList.remove("open");
+  $ac.innerHTML = "";
+});
+
+$myListBtn.addEventListener("click", () => {
+  history.pushState({ view: "mylist" }, "", location.pathname + "#mylist");
+  showMyListView();
+});
+
+$watchBack.addEventListener("click", () => {
+  history.pushState({ view: "browse" }, "", location.pathname);
+  showBrowseView();
+});
+
+$form.addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $q.value.trim();
+  if(!q) return;
+  query = q;
+  page = 1;
+  $ac.classList.remove("open");
+  showSearchView();
+  loadGrid();
+  history.pushState({ view: "search", query }, "", location.pathname + "?q=" + encodeURIComponent(query));
+});
+
+$prev.addEventListener("click", () => {
+  if(page > 1){ page--; loadGrid(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+$next.addEventListener("click", () => {
+  if(page < totalPages){ page++; loadGrid(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+
+/* theme */
+$themeBtn.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+});
+
+/* font size */
+$fontBtn.addEventListener("click", () => {
+  let scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-scale")) || 1;
+  scale = scale >= 1.25 ? 0.9 : +(scale + 0.15).toFixed(2);
+  document.documentElement.style.setProperty("--font-scale", scale);
+  localStorage.setItem(FONT_KEY, scale);
+});
+
+/* random movie */
+$randomBtn.addEventListener("click", async () => {
+  try{
+    const pageNum = Math.floor(Math.random() * 20) + 1;
+    const data = await api("/movie/popular", { page: pageNum });
+    const items = (data.results || []).filter(r => r.poster_path);
+    if(!items.length) return;
+    const pick = items[Math.floor(Math.random() * items.length)];
+    openWatch(pick.id, "movie");
+  }catch(e){ console.error(e); }
+});
+
+/* trailer modal close */
+$trailerClose.addEventListener("click", () => {
+  $trailerModal.hidden = true;
+  $trailerWrap.innerHTML = "";
+});
+$trailerModal.addEventListener("click", e => {
+  if(e.target === $trailerModal){
+    $trailerModal.hidden = true;
+    $trailerWrap.innerHTML = "";
+  }
+});
+
+/* back to top */
+window.addEventListener("scroll", () => {
+  $backToTop.classList.toggle("visible", window.scrollY > 400);
+});
+    $backToTop.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* autocomplete */
+let acTimer = null;
+$q.addEventListener("input", () => {
+  clearTimeout(acTimer);
+  const val = $q.value.trim();
+  if(val.length < 2){ $ac.classList.remove("open"); $ac.innerHTML = ""; return; }
+  acTimer = setTimeout(async () => {
+    try{
+      const data = await api("/search/multi", { query: val, page: 1 });
+      const items = (data.results || [])
+        .filter(r => r.media_type !== "person" && (r.poster_path || r.profile_path))
+        .slice(0, 8)
+        .map(normalize);
+      if(!items.length){ $ac.classList.remove("open"); $ac.innerHTML = ""; return; }
+      $ac.innerHTML = items.map(m => `
+        <div class="ac-item" data-id="${m.id}" data-type="${m.type}">
+          ${m.poster ? `<img src="${m.poster}" alt="">` : `<div style="width:30px;height:45px;background:var(--skeleton);border-radius:4px"></div>`}
+          <div class="ac-meta">
+            <div class="ac-title">${esc(m.title)}</div>
+            <div class="ac-year">${m.year || "—"} · ${m.type}</div>
+          </div>
+        </div>`).join("");
+      $ac.classList.add("open");
+      $ac.querySelectorAll(".ac-item").forEach(el => {
+        el.addEventListener("click", () => {
+          $ac.classList.remove("open");
+          $q.value = "";
+          openWatch(el.dataset.id, el.dataset.type);
+        });
+      });
+    }catch(e){ console.error(e); }
+  }, 280);
+});
+
+document.addEventListener("click", e => {
+  if(!$ac.contains(e.target) && e.target !== $q){
+    $ac.classList.remove("open");
+  }
+});
+
+/* history / deep links */
+window.addEventListener("popstate", e => {
+  const st = e.state;
+  if(st && st.view === "watch" && st.id){
+    openWatch(st.id, st.type || "movie");
+    } else if(st && st.view === "search"){
+    query = st.query || "";
+    $q.value = query;
+    page = 1;
+    showSearchView();
+    loadGrid();
+  } else if(st && st.view === "mylist"){
+    showMyListView();
+  } else {
+    showBrowseView();
+  }
+});
+
+/* boot */
+(function init(){
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id");
+  const type = params.get("type") || "movie";
+  const qParam = params.get("q");
+
+  if(id){
+    openWatch(id, type);
+  } else if(qParam){
+    query = qParam;
+    $q.value = query;
+    page = 1;
+    showSearchView();
+    loadGrid();
+  } else if(location.hash === "#mylist"){
+    showMyListView();
+  } else {
+    showBrowseView();
+    loadRails();
+  }
+})();
